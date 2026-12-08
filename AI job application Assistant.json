@@ -1,0 +1,500 @@
+{
+  "name": "AI job application Assistant",
+  "nodes": [
+    {
+      "parameters": {
+        "formTitle": "Ai job Application Assistant",
+        "formDescription": "Submit a job description to analyze its suitability for your skills.",
+        "formFields": {
+          "values": [
+            {
+              "fieldLabel": "Company Name",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Job title",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Job description",
+              "fieldType": "textarea",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Job URL"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.formTrigger",
+      "typeVersion": 2.6,
+      "position": [
+        0,
+        0
+      ],
+      "id": "969f9a2a-bf91-4675-8aa9-a5883b36acf5",
+      "name": "On form submission",
+      "webhookId": "ced974e1-4f66-4639-ad00-fa9be3dc8dba"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=You are an AI job application assistant.\n\nCandidate Profile:\n- Education: Master of Computational Science\n- Skills: Python, SQL, Pandas, NumPy, LangChain,\n  RAG, LLM APIs, Prompt Engineering, n8n\n- Preferred location: Remote, Canada\n- Preferred working hours: 10–20 hours per week\n\nJob Details:\nCompany: {{ $json[\"Company Name\"] }}\nJob Title: {{ $json[\"Job title\"] }}\nJob Description: {{ $json[\"Job description\"] }}\n\nAnalyze the job and provide:\n\n1. Required skills\n2. Matching skills\n3. Missing skills\n4. Skill match percentage from 0 to 100\n5. Job type\n6. Work location\n7. Working hours\n8. Job summary\n9. Application recommendation\n\nCalculate the match percentage based on the\nnumber of matching required skills divided by\nthe total number of required skills, multiplied by 100.\n\nDo not invent candidate skills or job requirements.",
+        "hasOutputParser": true,
+        "batching": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1.9,
+      "position": [
+        224,
+        0
+      ],
+      "id": "b625f057-34af-4aaa-8cf5-d731657bf7ef",
+      "name": "Basic LLM Chain"
+    },
+    {
+      "parameters": {
+        "model": "openai/gpt-oss-120b",
+        "options": {
+          "temperature": 0.2
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGroq",
+      "typeVersion": 1,
+      "position": [
+        96,
+        128
+      ],
+      "id": "c5cdf86a-9a9c-4c9c-8d1f-57e8ca14e0c8",
+      "name": "Groq Chat Model",
+      "credentials": {
+        "groqApi": {
+          "id": "8jGK9LOIEXe6clGJ",
+          "name": "Groq account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsonSchemaExample": "{\n  \"company_name\": \"TechNova Solutions\",\n  \"job_title\": \"Generative AI Intern\",\n  \"required_skills\": [\"Python\", \"SQL\", \"LangChain\", \"RAG\"],\n  \"matching_skills\": [\"Python\", \"SQL\", \"LangChain\"],\n  \"missing_skills\": [\"RAG\"],\n  \"match_percentage\": 75,\n  \"job_type\": \"Part-time Internship\",\n  \"work_location\": \"Remote, Canada\",\n  \"working_hours\": \"15 hours per week\",\n  \"job_summary\": \"Generative AI internship for students.\",\n  \"recommendation\": \"Apply\"\n}"
+      },
+      "type": "@n8n/n8n-nodes-langchain.outputParserStructured",
+      "typeVersion": 1.3,
+      "position": [
+        320,
+        208
+      ],
+      "id": "cec044b4-d71c-47b3-97d0-4f5e6c81a28b",
+      "name": "Structured Output Parser"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "id": "ea8ecb40-16dd-46a0-9131-789366bc064e",
+              "leftValue": "",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "equals",
+                "name": "filter.operator.equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        512,
+        176
+      ],
+      "id": "45ef5435-b799-4510-9c03-07d956e0c4a4",
+      "name": "If"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=You are a professional cover letter writer.\n\nCandidate Name: Dhivya Anbarasan\nEducation: Master of Computational Science,\nLaurentian University, Canada.\n\nCompany: {{ $json.output.company_name }}\nJob Title: {{ $json.output.job_title }}\nMatching Skills: {{ $json.output.matching_skills.join(\", \") }}\nJob Summary: {{ $json.output.job_summary }}\n\nWrite a professional, personalized cover letter\nfor this job opportunity.\n\nHighlight the candidate's relevant skills,\neducation and interest in Generative AI.\n\nKeep the cover letter within 250 words.\nDo not invent qualifications or experience.",
+        "batching": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1.9,
+      "position": [
+        736,
+        80
+      ],
+      "id": "21086c73-d7a6-4840-a087-86eb56a0cd9d",
+      "name": "Generate Cover Letter"
+    },
+    {
+      "parameters": {
+        "model": "openai/gpt-oss-120b",
+        "options": {
+          "temperature": 0.3
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGroq",
+      "typeVersion": 1,
+      "position": [
+        864,
+        272
+      ],
+      "id": "e291e296-7772-4cfe-a1fe-d94297fb14ad",
+      "name": "Groq Chat Model1",
+      "credentials": {
+        "groqApi": {
+          "id": "8jGK9LOIEXe6clGJ",
+          "name": "Groq account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=You are an AI career advisor.\n\nCompany: {{ $json.output.company_name }}\nJob Title: {{ $json.output.job_title }}\nMatch Percentage: {{ $json.output.match_percentage }}%\nMatching Skills: {{ $json.output.matching_skills.join(\", \") }}\nMissing Skills: {{ $json.output.missing_skills.join(\", \") }}\n\nBased on this information, provide:\n\n1. Reasons for the low skill match.\n2. Skills the candidate needs to improve.\n3. Recommended learning resources.\n4. Practical project ideas.\n5. A 30-day learning roadmap.\n6. Final career recommendation.\n\nKeep the recommendations suitable for a master's\nstudent pursuing a career in AI and technology.",
+        "batching": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1.9,
+      "position": [
+        624,
+        384
+      ],
+      "id": "5f7c7b3d-ecd3-43a5-b4fd-77dc2d02685c",
+      "name": "Generate skill recommendation"
+    },
+    {
+      "parameters": {
+        "model": "openai/gpt-oss-120b",
+        "options": {
+          "temperature": 0.3
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGroq",
+      "typeVersion": 1,
+      "position": [
+        624,
+        528
+      ],
+      "id": "172d0f6e-ab52-42f9-bf55-e92191fb59e6",
+      "name": "Groq Chat Model2",
+      "credentials": {
+        "groqApi": {
+          "id": "8jGK9LOIEXe6clGJ",
+          "name": "Groq account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "12HlKBJ_WHfGnLORUjyERn_hgQN5tmQbsiOfU7PZguxY",
+          "mode": "list",
+          "cachedResultName": "AI Job Application Tracker",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/12HlKBJ_WHfGnLORUjyERn_hgQN5tmQbsiOfU7PZguxY/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Job Tracker",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/12HlKBJ_WHfGnLORUjyERn_hgQN5tmQbsiOfU7PZguxY/edit#gid=0"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Company Name": "={{ $('If').item.json.output.company_name }}",
+            "Required Skills": "={{ $('If').item.json.output.required_skills.join(\", \") }}",
+            "Job Title": "={{ $('If').item.json.output.job_title }}",
+            "Matching Skills": "=\t{{ $('If').item.json.output.matching_skills.join(\", \") }}",
+            "Missing Skills": "={{ $('If').item.json.output.missing_skills.join(\", \") }}",
+            "Match Percentage": "=\t{{ $('If').item.json.output.match_percentage }}",
+            "Job Type": "=\t{{ $('If').item.json.output.job_type }}",
+            "Work Location": "={{ $('If').item.json.output.work_location }}",
+            "Working Hours": "={{ $('If').item.json.output.working_hours }}",
+            "Job Summary        Recommendation": "=\t{{ $('If').item.json.output.job_summary }} \n\t{{ $('If').item.json.output.recommendation }}",
+            "AI Response        Job URL": "=\t{{ $json.text }}\n{{ $('On form submission').item.json[\"Job URL\"] }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "Company Name",
+              "displayName": "Company Name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Job Title",
+              "displayName": "Job Title",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Required Skills",
+              "displayName": "Required Skills",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Matching Skills",
+              "displayName": "Matching Skills",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Missing Skills",
+              "displayName": "Missing Skills",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Match Percentage",
+              "displayName": "Match Percentage",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Job Type",
+              "displayName": "Job Type",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Work Location",
+              "displayName": "Work Location",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Working Hours",
+              "displayName": "Working Hours",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Job Summary        Recommendation",
+              "displayName": "Job Summary        Recommendation",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "AI Response        Job URL",
+              "displayName": "AI Response        Job URL",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        1104,
+        80
+      ],
+      "id": "e873c3ba-6d11-4d57-b561-a7faa56c94cc",
+      "name": "Append row in sheet",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "2yR1CFQ2qtvkSiba",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "sendTo": "dhivyaanbu27@gmail.com",
+        "subject": "=Job Analysis: {{ $('If').item.json.output.job_title }} - {{ $('If').item.json.output.match_percentage }}% Match",
+        "emailType": "text",
+        "message": "=Hello Dhivya,\n\nYour AI Job Application Assistant has analyzed a new job.\n\nCompany: {{ $('If').item.json.output.company_name }}\nJob Title: {{ $('If').item.json.output.job_title }}\nMatch Percentage: {{ $('If').item.json.output.match_percentage }}%\nLocation: {{ $('If').item.json.output.work_location }}\nWorking Hours: {{ $('If').item.json.output.working_hours }}\n\nRecommendation:\n{{ $('If').item.json.output.recommendation }}\n\nThe detailed results have been saved in your\nAI Job Application Tracker.\n\nRegards,\nAI Job Application Assistant",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        1328,
+        80
+      ],
+      "id": "9cad5cb5-1182-4673-964b-2499c3196a65",
+      "name": "Send a message",
+      "webhookId": "c0c70b73-30b8-4288-a35d-f8c0a9482fa7",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "uesY5EluFyrWqYBj",
+          "name": "Gmail account"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "On form submission": {
+      "main": [
+        [
+          {
+            "node": "Basic LLM Chain",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Groq Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Basic LLM Chain",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Structured Output Parser": {
+      "ai_outputParser": [
+        [
+          {
+            "node": "Basic LLM Chain",
+            "type": "ai_outputParser",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Basic LLM Chain": {
+      "main": [
+        [
+          {
+            "node": "If",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If": {
+      "main": [
+        [
+          {
+            "node": "Generate Cover Letter",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Generate skill recommendation",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Groq Chat Model1": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Generate Cover Letter",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Groq Chat Model2": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Generate skill recommendation",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Generate Cover Letter": {
+      "main": [
+        [
+          {
+            "node": "Append row in sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Append row in sheet": {
+      "main": [
+        [
+          {
+            "node": "Send a message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "5d2de3a4-f155-4212-914d-9f3d0ffac04b",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "c3bf19eeccff8dfc2c2483f6cace58407d3067a02f2f6dbae802ac3d50d57cb7"
+  },
+  "nodeGroups": [],
+  "id": "NeMryS7SBVXkCrrM",
+  "tags": []
+}
